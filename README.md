@@ -1,121 +1,88 @@
-# 🌾 Smart Agriculture Platform
-## A Digital Solution for Modern Farming
+# KrishokSheba
 
-[**📄 Read Professional SRS Documentation**](SRS.md)
+KrishokSheba is a web platform for Bangladesh's farming community. It brings crop information, practical planning tools, and farmer-buyer services together in one place.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)](https://reactjs.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.0-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+## What it offers
 
-The **Smart Agriculture Platform** is a comprehensive web-based system designed to digitally transform traditional farming. By integrating real-time weather data, AI-driven recommendations, financial tracking, and direct farmer-buyer communication, it empowers farmers to make data-driven decisions and improve productivity.
+- **Farmers:** crop listings, expense and profit tools, weather information, and farm planning.
+- **Buyers:** crop discovery, orders, and messaging with farmers.
+- **Students and administrators:** learning resources, platform dashboards, and management tools.
+- **AI-powered tools:** chatbot and crop-disease features that require their external service credentials.
 
----
+External services such as OAuth sign-in, email, weather data, AI, Cloudinary uploads, and SSLCommerz payments must be configured separately before their features can be used.
 
-## ✨ Key Features
+## Built with
 
-### 🚜 For Farmers
-- **AI Crop Recommendation:** Intelligent suggestions based on soil type and weather.
-- **Disease Detection:** Upload leaf images for instant AI-based diagnosis.
-- **Smart Planner:** Automated scheduling for planting, irrigation, and harvesting.
-- **Finance Tracker:** Manage seeds, labor, and transport costs with profit estimation.
+- Next.js 16 App Router and React 19
+- Tailwind CSS 4
+- MongoDB
+- JavaScript
 
-### 🤝 For Buyers
-- **Direct Marketplace:** Browse available crops and harvest estimates.
-- **Secure Messaging:** Direct communication channel with farmers.
-- **Online Payments:** Secure transaction processing.
+## Run locally
 
-### 📊 For Admin & Students
-- **Real-time Analytics:** Monitor platform activities and crop trends.
-- **Educational Module:** Access to anonymized farm data for agriculture students.
+### Requirements
 
----
+- Node.js 20.9 or newer
+- npm
+- A MongoDB database
 
-## 🚀 Technology Stack
+### Setup
 
-- **Frontend:** Next.js 15, React 19, TypeScript, Tailwind CSS
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB
-- **AI/ML:** Machine Learning models for disease detection & crop prediction
-- **APIs:** Weather API, Payment Gateway Integration
+Clone the repository and install its locked dependencies:
 
----
-
-## 🛠 Getting Started
-
-### Prerequisites
-- Node.js (Latest LTS)
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/sohaibislam45/smart-agriculture-web-platform.git
-   cd smart-agriculture-web-platform
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Run the development server:**
-   ```bash
-   npm run dev
-   ```
-
-4. **Build for production:**
-   ```bash
-   npm run build
-   ```
-
----
-
-## 📂 Project Structure
-
-```text
-├── public/          # Static assets (images, icons)
-├── src/
-│   ├── app/         # Next.js App Router (pages & layouts)
-│   ├── components/  # Reusable UI components
-│   └── lib/         # Utility functions & API helpers
-├── next.config.mjs  # Next.js configuration
-└── tailwind.config.js # Tailwind CSS configuration
+```bash
+git clone https://github.com/ArafAhmed1/KrishokSheba.git
+cd KrishokSheba
+npm ci
 ```
 
----
+Create a local `.env` file in the project root. At minimum, configure:
 
-## 📄 Professional SRS Documentation
+```text
+MONGODB_URI=
+DB_NAME=
+JWT_SECRET=
+NEXTAUTH_SECRET=
+NEXTAUTH_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+```
 
-This project is backed by a comprehensive, industry-standard **Software Requirement Specification (SRS)**.
+Use long, unique secrets for `JWT_SECRET` and `NEXTAUTH_SECRET`. Add credentials for optional integrations only when you configure those services. Keep `.env` files and all real credentials out of Git.
 
-> [!TIP]
-> [Click here to view the full SRS.md document](https://github.com/sohaibislam45/smart-agriculture-web-platform/blob/main/SRS.md)
+Start the development server:
 
-### Document Highlights:
-- **Project Goal:** Digitizing the agricultural value chain for zero-waste farming.
-- **Problem Solved:** Bridges the gap between traditional farming and modern data-driven insights.
-- **USP:** Integrated AI diagnosis with a direct-to-consumer marketplace.
-- **MVP Features:** Farmer/Buyer dashboards, AI-based recommendations, and secure messaging.
+```bash
+npm run dev
+```
 
----
+Then open [http://localhost:3000](http://localhost:3000).
 
-## 🗺 Future Roadmap
-- [ ] Mobile Application (iOS & Android)
-- [ ] IoT Sensor integration for soil monitoring
-- [ ] Government subsidy integration
-- [ ] Advanced AI Farmer Assistant (Multi-lingual support)
+## Checks
 
----
+```bash
+npm run lint
+npm run build
+```
 
-## 👥 Contributors
-- **Project Lead:** [Shohaib Islam](https://github.com/sohaibislam45)
-- **Team Members:**
-  - [RAKIBUL HOSSAIN BHUIYA](https://github.com/rh-rakib04)
-  - [Shawcha](https://github.com/Shawcha20)
-  - [Mahmuda Nasrin](https://github.com/mahmudanasrin078)
-  - [Tawfiq Ahmed Rafi](https://github.com/TawfiqAhmedRafi)
-  - [Tanzim Hasan](https://github.com/Tanzim313)
+## Deploy to Vercel
 
----
-*Built with ❤️ for a better future in farming.*
+Import the GitHub repository into Vercel and use the standard Next.js build settings. Add the required environment variables in the Vercel project settings for each environment. Update `NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL`, and `NEXT_PUBLIC_BASE_URL` to use your deployed domain. Configure provider callback URLs and payment gateway URLs after that domain is available.
+
+MongoDB Atlas must allow connections from your deployment, and any enabled third-party integrations need their own valid production credentials.
+
+## Project layout
+
+```text
+public/        Static images, icons, and animations
+scripts/       Database migration and seed scripts
+src/app/       App pages, layouts, and API routes
+src/components/Reusable and feature-specific UI
+src/contexts/  Shared client-side state
+src/hooks/     Reusable React hooks
+src/lib/       Database, authentication, API, and service helpers
+src/i18n/      English and Bengali translations
+docs/          Project and feature documentation
+```
+
+See [SRS.md](./SRS.md) for the project requirements document.

@@ -13,7 +13,6 @@ import { toast } from "react-toastify";
 import { useAuthContext } from "@/contexts/AuthProvider";
 import GoogleButton from "@/components/auth/GoogleLogin";
 import GithubButton from "@/components/auth/GithubLogin";
-import FacebookButton from "@/components/auth/FacebookLogin";
 
 function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -161,7 +160,6 @@ function LoginForm() {
       <div className="flex justify-center gap-4 mt-4">
         <GoogleButton />
         <GithubButton />
-        <FacebookButton />
       </div>
     </MOTION.div>
   );

@@ -129,10 +129,11 @@ export default function CropCard({ crop }) {
           {crop.location || "Unknown location"}
         </p>
 
-        {/* Stars */}
-        <div className="mb-3">
-          <StarRating count={crop.stars || 4} />
-        </div>
+        {!crop.isDemo && (
+          <div className="mb-3">
+            <StarRating count={crop.stars || 4} />
+          </div>
+        )}
 
         {/* Divider */}
         <div className="h-px bg-[#E6E6F2] mb-3" />

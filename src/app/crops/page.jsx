@@ -29,7 +29,7 @@ useEffect(() => {
     try {
       setLoading(true);
 
-      const res = await fetch("/api/crops");
+      const res = await fetch("/api/crops?limit=100");
       const data = await res.json();
 
       if (data.success) {

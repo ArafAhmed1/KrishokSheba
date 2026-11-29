@@ -126,7 +126,7 @@ function TabFarmer({ farmerInfo }) {
             <MapPin size={12} /> {farmerInfo.location}
           </p>
           <p className="text-[12px] text-[#555D78] mt-1">{farmerInfo.experience} yrs experience</p>
-          <StarRow count={5} />
+          {!farmerInfo.isDemo && <StarRow count={5} />}
         </div>
       </div>
       <div className="flex gap-2">
@@ -379,7 +379,7 @@ export default function CropDetailsPage() {
             >
               <InfoChip icon={MapPin}   label="Location"  value={crop.location || "—"}                        accent="green"  />
               <InfoChip icon={Package}  label="Available" value={`${crop.quantity ?? "—"} ${crop.unit || "kg"}`} accent="blue"   />
-              <InfoChip icon={Star}     label="Rating"    value="4.8 / 5"                                     accent="gold"   />
+              <InfoChip icon={Star}     label="Rating"    value={crop.isDemo ? "Not rated" : "4.8 / 5"}       accent="gold"   />
               <InfoChip icon={Calendar} label="Listed"
                 value={crop.createdAt ? new Date(crop.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—"}
                 accent="purple"

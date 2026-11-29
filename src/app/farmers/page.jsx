@@ -261,7 +261,7 @@ export default function FarmersPage() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to start conversation");
-        router.push(`/farmer/messages/${data._id}`);
+        router.push(`/farmer/messages?conversation=${data._id}`);
 
       } else if (user.role === "buyer") {
         // Buyer → Farmer: send message request

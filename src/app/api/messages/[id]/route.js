@@ -7,7 +7,8 @@ import { ObjectId } from "mongodb";
 // Verify user belongs to this conversation
 async function verifyAccess(conversation, role, userId, email) {
   if (role === "farmer") {
-    return conversation.farmerEmail === email;
+    return conversation.farmerEmail === email ||
+      (conversation.type === "farmer-farmer" && conversation.buyerEmail === email);
   }
   if (role === "buyer") {
     return conversation.buyerId?.toString() === userId;
@@ -104,7 +105,12 @@ async function postHandler(request, { params }) {
     // Determine sender info + which unread counter to increment
     let senderName, senderPhoto, unreadField, recipientEmail;
 
-    if (role === "farmer") {
+    if (role === "farmer" && conversation.buyerEmail === email && conversation.type === "farmer-farmer") {
+      senderName = conversation.buyerName;
+      senderPhoto = conversation.buyerPhoto;
+      unreadField = "unreadForFarmer";
+      recipientEmail = conversation.farmerEmail;
+    } else if (role === "farmer") {
       senderName = conversation.farmerName;
       senderPhoto = conversation.farmerPhoto;
       unreadField = "unreadForBuyer";
@@ -150,7 +156,9 @@ async function postHandler(request, { params }) {
         type: "NEW_MESSAGE",
         title: "New Message",
         message: `${senderName} sent you a message`,
-        link: `/${role === "farmer" ? "buyer" : "farmer"}/messages`,
+        link: conversation.type === "farmer-farmer"
+          ? `/farmer/messages?conversation=${conversationId}`
+          : `/${role === "farmer" ? "buyer" : "farmer"}/messages`,
         isRead: false,
         createdAt: new Date(),
       });

@@ -256,6 +256,7 @@ export default function MessagesPage() {
   const searchParams = useSearchParams();
 
   const [tab, setTab] = useState(searchParams.get("tab") || "chats");
+  const requestedConversationId = searchParams.get("conversation");
   const [conversations, setConversations] = useState([]);
   const [requests, setRequests] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -318,6 +319,18 @@ export default function MessagesPage() {
     }, 5000);
     return () => clearInterval(interval);
   }, [fetchConversations, fetchRequests]);
+
+  useEffect(() => {
+    if (!requestedConversationId) return;
+    const requestedConversation = conversations.find(
+      (conversation) => conversation._id?.toString() === requestedConversationId,
+    );
+    if (!requestedConversation) return;
+
+    setTab("chats");
+    setActiveId(requestedConversationId);
+    setMobileShowChat(true);
+  }, [requestedConversationId, conversations]);
 
   // ── Poll messages every 3s ───────────────────────────────────────────────
   useEffect(() => {

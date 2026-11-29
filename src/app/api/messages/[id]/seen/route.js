@@ -26,9 +26,20 @@ async function patchHandler(request, { params }) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    // Which unread field to reset depends on who is reading
-    const unreadField =
-      role === "farmer" ? "unreadForFarmer" : "unreadForBuyer";
+    let unreadField;
+    if (role === "farmer" && conversation.farmerEmail === email) {
+      unreadField = "unreadForFarmer";
+    } else if (
+      role === "farmer" &&
+      conversation.type === "farmer-farmer" &&
+      conversation.buyerEmail === email
+    ) {
+      unreadField = "unreadForBuyer";
+    } else if (role === "buyer" && conversation.buyerId?.toString() === userId) {
+      unreadField = "unreadForBuyer";
+    } else {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     // Reset unread counter
     await conversationsCollection.updateOne(

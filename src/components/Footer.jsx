@@ -6,7 +6,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   Mail, Phone, MapPin, ArrowUpRight,
-  Droplets, ScanEye, FlaskConical, Leaf,
+  Droplets, ScanEye, Leaf,
   Github, Twitter, Linkedin, Facebook,
   Sprout,
 } from "lucide-react";
@@ -16,29 +16,30 @@ import Logo from "./Logo";
 
 const QUICK_LINKS = [
   { label: "Home",       href: "/" },
+  { label: "Crops",      href: "/crops" },
   { label: "About Us",   href: "/aboutUs" },
   { label: "Services",   href: "/services" },
-  { label: "Contact Us", href: "/contactUs" },
+  { label: "Contact Us", href: "/contuctUs" },
 ];
 
 const SERVICES = [
-  { label: "Smart Irrigation Systems",      href: "/services#irrigation", icon: Droplets },
-  { label: "Drone & AI Crop Monitoring",    href: "/services#drone",      icon: ScanEye },
-  { label: "Precision Soil Analysis",       href: "/services#soil",       icon: FlaskConical },
-  { label: "Sustainable Farming Solutions", href: "/services#sustainable",icon: Leaf },
+  { label: "Crop Marketplace", href: "/crops",             icon: Sprout },
+  { label: "Farm Planning",    href: "/planner",            icon: Leaf },
+  { label: "Weather Updates",  href: "/WeatherMap/weather", icon: Droplets },
+  { label: "Crop Health",      href: "/services",           icon: ScanEye },
 ];
 
 const CONTACT = [
-  { icon: Mail,   label: "info@smartagriculture.com", href: "mailto:info@smartagriculture.com" },
-  { icon: Phone,  label: "(123) 456-7890",            href: "tel:+11234567890" },
-  { icon: MapPin, label: "123 Health St, Med City",   href: "https://maps.google.com" },
+  { icon: Mail,   label: "hello@krishoksheba.example", href: "mailto:hello@krishoksheba.example" },
+  { icon: Phone,  label: "+880 0000-000000",           href: null },
+  { icon: MapPin, label: "Bangladesh",                 href: null },
 ];
 
 const SOCIALS = [
-  { icon: Twitter,  href: "https://twitter.com",  label: "Twitter"  },
-  { icon: Facebook, href: "https://facebook.com", label: "Facebook" },
-  { icon: Linkedin, href: "https://linkedin.com", label: "LinkedIn" },
-  { icon: Github,   href: "https://github.com",   label: "GitHub"   },
+  { icon: Facebook, href: "https://example.com/krishoksheba/facebook", label: "Facebook" },
+  { icon: Twitter,  href: "https://example.com/krishoksheba/twitter",  label: "Twitter" },
+  { icon: Linkedin, href: "https://example.com/krishoksheba/linkedin", label: "LinkedIn" },
+  { icon: Github,   href: "https://github.com/ArafAhmed1/KrishokSheba", label: "KrishokSheba on GitHub" },
 ];
 
 // ─── Animated link ────────────────────────────────────────────────────────────
@@ -91,10 +92,17 @@ function ServiceLink({ href, label, Icon }) {
 // ─── Contact item ─────────────────────────────────────────────────────────────
 
 function ContactItem({ href, label, Icon }) {
+  const Element = href ? Link : "div";
+
   return (
-    <Link
-      href={href}
-      target={href.startsWith("http") ? "_blank" : undefined}
+    <Element
+      {...(href
+        ? {
+            href,
+            target: href.startsWith("http") ? "_blank" : undefined,
+            rel: href.startsWith("http") ? "noopener noreferrer" : undefined,
+          }
+        : {})}
       className="group flex items-start gap-3 text-sm text-white/50 hover:text-white transition-colors duration-200"
     >
       <motion.div
@@ -107,13 +115,23 @@ function ContactItem({ href, label, Icon }) {
         <Icon size={13} className="text-white/40 group-hover:text-primary transition-colors duration-200" />
       </motion.div>
       <span className="leading-relaxed">{label}</span>
-    </Link>
+    </Element>
   );
 }
 
 // ─── Social button ────────────────────────────────────────────────────────────
 
 function SocialBtn({ href, label, icon: Icon }) {
+  const className = "w-9 h-9 rounded-xl flex items-center justify-center bg-white/5 border border-white/10 text-white/40 transition-colors duration-200";
+
+  if (!href) {
+    return (
+      <span className={className} aria-label={label} title={label}>
+        <Icon size={15} />
+      </span>
+    );
+  }
+
   return (
     <motion.a
       href={href}
@@ -123,10 +141,7 @@ function SocialBtn({ href, label, icon: Icon }) {
       whileHover={{ y: -3, scale: 1.1 }}
       whileTap={{ scale: 0.93 }}
       transition={{ type: "spring", stiffness: 300, damping: 15 }}
-      className="w-9 h-9 rounded-xl flex items-center justify-center
-        bg-white/5 border border-white/10
-        hover:bg-primary/20 hover:border-primary/30
-        text-white/40 hover:text-primary transition-colors duration-200"
+      className={`${className} hover:bg-primary/20 hover:border-primary/30 hover:text-primary`}
     >
       <Icon size={15} />
     </motion.a>
@@ -198,8 +213,8 @@ const Footer = () => {
             
 
             <p className="text-sm text-white/40 leading-relaxed mb-6 max-w-xs">
-              We integrate AI, IoT sensors, drones, and precision farming solutions
-              to help farmers achieve higher yields, reduced costs, and sustainable growth.
+              Practical crop guidance, farm tools, and farmer-to-buyer connections
+              built for Bangladesh&apos;s farming community.
             </p>
 
             <div className="flex gap-2">
@@ -272,7 +287,7 @@ const Footer = () => {
             className="text-xs text-white/30 flex items-center gap-1.5"
           >
             <Sprout size={12} className="text-primary/60" />
-            &copy; {new Date().getFullYear()} Smart Agriculture. All rights reserved.
+            &copy; {new Date().getFullYear()} KrishokSheba. All rights reserved.
           </motion.p>
 
           <motion.div

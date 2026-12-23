@@ -1,6 +1,8 @@
 /**
  * Database migration script
  * Run with: node scripts/migrate.js
+ *
+ * This entry point is intended for adding and running project migrations.
  */
 
 import { getDatabase } from '../src/lib/db/mongodb.js';
@@ -10,10 +12,10 @@ async function runMigrations() {
   try {
     console.log('Running database migrations...');
 
-    // Create indexes
+    // Create the application's database indexes.
     await createIndexes();
 
-    // Add more migrations here as needed
+    // Add additional migrations here as needed.
 
     console.log('Migrations completed successfully!');
     process.exit(0);

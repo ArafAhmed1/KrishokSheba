@@ -86,3 +86,10 @@ docs/          Project and feature documentation
 ```
 
 See [SRS.md](./SRS.md) for the project requirements document.
+
+## Repository notes
+
+- Keep environment-specific credentials in `.env` and never commit them.
+- Run database scripts from the repository root.
+- Review the files in `docs/` for feature-specific implementation notes.
+- Run the lint and build checks before opening or deploying a change.

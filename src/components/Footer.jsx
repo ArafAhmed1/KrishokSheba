@@ -171,7 +171,7 @@ function SectionHeading({ children }) {
 
 const Footer = () => {
   return (
-    <footer className="relative bg-gray-950 text-white overflow-hidden">
+    <footer className="relative bg-[#15372F] text-white overflow-hidden">
 
       {/* Top gradient border */}
       <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-primary/40 to-transparent" />

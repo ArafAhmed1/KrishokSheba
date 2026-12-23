@@ -4,25 +4,64 @@ import { COLLECTIONS, getCollection } from "@/lib/db/collections";
 import { withAuth } from "@/lib/auth/middleware";
 import { ObjectId } from "mongodb";
 
+async function getConversationCollections() {
+  const db = await getDatabase();
+
+  return {
+    conversationsCollection: getCollection(
+      db,
+      COLLECTIONS.CONVERSATIONS,
+    ),
+    usersCollection: getCollection(db, COLLECTIONS.USERS),
+  };
+}
+
+function getConversationQuery(role, userId, email) {
+  if (role === "farmer") {
+    return {
+      $or: [
+        { farmerEmail: email },
+        { type: "farmer-farmer", buyerEmail: email },
+      ],
+    };
+  }
+
+  if (role === "buyer") {
+    return { buyerId: new ObjectId(userId) };
+  }
+
+  return null;
+}
+
+function shapeConversation(conversation, role, email) {
+  // Farmer-farmer conversations can place the signed-in farmer on either side.
+  const isFarmerInitiator =
+    role === "farmer" && conversation.farmerEmail === email;
+
+  return {
+    ...conversation,
+    otherName:
+      role === "farmer" && isFarmerInitiator
+        ? conversation.buyerName
+        : conversation.farmerName,
+    otherPhoto:
+      role === "farmer" && isFarmerInitiator
+        ? conversation.buyerPhoto
+        : conversation.farmerPhoto,
+    unreadCount: isFarmerInitiator
+      ? conversation.unreadForFarmer
+      : conversation.unreadForBuyer,
+  };
+}
+
 async function getHandler(request) {
   try {
-    const db = await getDatabase();
-    const conversationsCollection = getCollection(db, COLLECTIONS.CONVERSATIONS);
-
+    const { conversationsCollection } =
+      await getConversationCollections();
     const { role, userId, email } = request.user;
+    const query = getConversationQuery(role, userId, email);
 
-    let query = {};
-
-    if (role === "farmer") {
-      query = {
-        $or: [
-          { farmerEmail: email },
-          { type: "farmer-farmer", buyerEmail: email },
-        ],
-      };
-    } else if (role === "buyer") {
-      query = { buyerId: new ObjectId(userId) };
-    } else {
+    if (!query) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -31,23 +70,17 @@ async function getHandler(request) {
       .sort({ lastMessageAt: -1 })
       .toArray();
 
-    // Shape for frontend — add otherName/otherPhoto based on role
-    const shaped = conversations.map((c) => {
-      const farmerSide = role === "farmer" && c.farmerEmail === email;
-      return {
-        ...c,
-        otherName: role === "farmer" && farmerSide ? c.buyerName : c.farmerName,
-        otherPhoto: role === "farmer" && farmerSide ? c.buyerPhoto : c.farmerPhoto,
-        unreadCount: farmerSide ? c.unreadForFarmer : c.unreadForBuyer,
-      };
-    });
+    // Shape conversations for the frontend with the "other" participant and unread count.
+    const shaped = conversations.map((conversation) =>
+      shapeConversation(conversation, role, email),
+    );
 
     return NextResponse.json({ conversations: shaped });
   } catch (error) {
     console.error("GET /api/messages/conversations error:", error);
     return NextResponse.json(
       { error: "Failed to load conversations" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -81,31 +114,35 @@ async function postHandler(request) {
       );
     }
 
-    const db = await getDatabase();
-    const users = getCollection(db, COLLECTIONS.USERS);
-    const conversations = getCollection(db, COLLECTIONS.CONVERSATIONS);
+    const { conversationsCollection, usersCollection } =
+      await getConversationCollections();
     const [initiator, target] = await Promise.all([
-      users.findOne(
+      usersCollection.findOne(
         { _id: initiatorId, role: "farmer" },
         { projection: { name: 1, email: 1, image: 1, photoURL: 1 } },
       ),
-      users.findOne(
+      usersCollection.findOne(
         { _id: targetObjectId, role: "farmer" },
         { projection: { name: 1, email: 1, image: 1, photoURL: 1 } },
       ),
     ]);
 
     if (!initiator || !target) {
-      return NextResponse.json({ error: "Farmer not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Farmer not found" },
+        { status: 404 },
+      );
     }
 
-    const existing = await conversations.findOne({
+    // Find either participant orientation so starting the chat twice reuses it.
+    const existing = await conversationsCollection.findOne({
       type: "farmer-farmer",
       $or: [
         { farmerId: initiatorId, buyerId: targetObjectId },
         { farmerId: targetObjectId, buyerId: initiatorId },
       ],
     });
+
     if (existing) {
       return NextResponse.json({
         success: true,
@@ -131,7 +168,9 @@ async function postHandler(request) {
       createdAt: now,
     };
 
-    const result = await conversations.insertOne(conversation);
+    const result =
+      await conversationsCollection.insertOne(conversation);
+
     return NextResponse.json(
       { success: true, _id: result.insertedId.toString() },
       { status: 201 },

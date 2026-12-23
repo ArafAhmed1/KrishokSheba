@@ -1,18 +1,21 @@
 # Software Requirement Specification (SRS)
-## Smart Agriculture Platform – A Digital Solution for Modern Farming
+## KrishokSheba – A Digital Agriculture Marketplace and Farming Toolkit
 
 ---
 
 ## 1. Introduction
 
 ### 1.1 Project Name
-**Smart Agriculture Platform**
+**KrishokSheba**
 
 ### 1.2 Purpose
-This Software Requirement Specification (SRS) document provides a comprehensive description of the functional and non-functional requirements for the Smart Agriculture Platform. It serves as a blueprint for development, testing, and deployment.
+This Software Requirement Specification (SRS) describes the functional and non-functional requirements for KrishokSheba. It provides a blueprint for development, testing, and deployment and should be read alongside the implemented code and repository documentation.
 
 ### 1.3 Scope
-The platform is a web-based ecosystem that connects farmers, buyers, and agriculture students. It integrates AI-driven analytics, financial tracking, and real-time communication to streamline agricultural operations.
+The platform is a web-based ecosystem for Bangladesh that connects farmers, buyers, students, and administrators. It brings crop listings and marketplace workflows together with planning tools, weather information, messaging, optional external AI/disease services, and financial or payment features.
+
+### 1.4 Documentation Status
+Several sections describe planned or target capabilities. The repository should be treated as the source of truth for which integrations and workflows are currently operational.
 
 ---
 
@@ -107,14 +110,17 @@ The initial release will focus on core capabilities:
 
 ## 7. Technology Stack
 
-- **Frontend:** Next.js, React, Tailwind CSS (Design System)
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB (NoSQL for flexible data models)
-- **AI/ML:** TensorFlow/PyTorch (via API for diagnosis/recommendations)
-- **Deployment:** Vercel (Frontend), AWS/Heroku (Backend)
+- **Frontend:** Next.js App Router, React, Tailwind CSS, and DaisyUI
+- **Backend:** Next.js route handlers running in the Node.js/Next.js runtime
+- **Database:** MongoDB
+- **Authentication:** JWT-backed sessions and NextAuth for configured OAuth providers
+- **External integrations:** OpenWeatherMap or configured weather services, Groq-powered chatbot, external disease-prediction services, Cloudinary, email services, and SSLCommerz
+- **Deployment:** Vercel is the documented primary deployment option; external services may be hosted independently
+
+Specific provider/model claims should be verified against deployed credentials and the active implementation.
 
 ---
 
 ## 8. Conclusion
 
-The Smart Agriculture Platform is designed to bridge the gap between traditional wisdom and modern technology. By providing farmers with the tools to predict, protect, and profit, and buyers with a direct path to the source, the platform fosters a more resilient and transparent agricultural ecosystem. This SRS serves as the definitive guide for achieving that vision.
+KrishokSheba is designed to combine practical farming tools with marketplace and information workflows for Bangladesh's agricultural community. It aims to connect farmers and buyers while supporting planning, weather access, messaging, learning resources, and optional external AI services. This SRS is a requirements and planning reference; implemented behavior and deployment configuration take precedence.

@@ -2,6 +2,7 @@
   "name": "krishoksheba",
   "version": "0.1.0",
   "private": true,
+  "description": "Full-stack agriculture marketplace and farming guide platform for Bangladesh.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

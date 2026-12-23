@@ -66,8 +66,6 @@ function Hero() {
 
   return (
     <section className="relative overflow-hidden bg-[#15372F] text-[#F8F5EA]">
-      <div className="pointer-events-none absolute -left-44 top-24 h-[34rem] w-[34rem] rounded-full border border-white/[0.06]" />
-      <div className="pointer-events-none absolute -left-28 top-40 h-[27rem] w-[27rem] rounded-full border border-white/[0.06]" />
       <div className="relative mx-auto grid min-h-[min(820px,100svh)] max-w-[1480px] items-center gap-10 px-5 pb-12 pt-28 sm:px-8 lg:grid-cols-[1fr_1.08fr] lg:gap-12 lg:px-12 lg:pb-16 lg:pt-28">
         <motion.div
           initial={{ opacity: 0, y: 22 }}
@@ -104,7 +102,6 @@ function Hero() {
         </motion.div>
 
         <div className="relative min-w-0">
-          <div className="absolute -right-3 -top-3 z-10 hidden h-24 w-24 rounded-full border border-[#F3BD55]/60 lg:block" />
           <div className="relative h-[360px] overflow-hidden rounded-[2rem] sm:h-[480px] lg:h-[min(56vh,560px)] lg:min-h-[480px] lg:rounded-[2.5rem]">
             <AnimatePresence initial={false}>
               <motion.div

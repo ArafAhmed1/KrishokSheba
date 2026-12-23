@@ -4,117 +4,168 @@ import { COLLECTIONS, getCollection } from "@/lib/db/collections";
 import { withAuth } from "@/lib/auth/middleware";
 import { ObjectId } from "mongodb";
 
+async function getRequestCollections() {
+  const db = await getDatabase();
+
+  return {
+    requestsCollection: getCollection(db, COLLECTIONS.MESSAGE_REQUESTS),
+    conversationsCollection: getCollection(
+      db,
+      COLLECTIONS.CONVERSATIONS,
+    ),
+    notificationsCollection: getCollection(
+      db,
+      COLLECTIONS.NOTIFICATIONS,
+    ),
+    usersCollection: getCollection(db, COLLECTIONS.USERS),
+  };
+}
+
+async function parseAction(request) {
+  try {
+    const body = await request.json();
+    return { action: body.action };
+  } catch {
+    return { error: "Invalid request body" };
+  }
+}
+
+async function findOrCreateConversation({
+  conversationsCollection,
+  usersCollection,
+  email,
+  msgRequest,
+  requestId,
+}) {
+  const farmerUser = await usersCollection.findOne(
+    { email },
+    { projection: { _id: 1, name: 1, image: 1, photoURL: 1 } },
+  );
+
+  // Reuse an existing farmer/buyer conversation instead of creating duplicates.
+  const existing = await conversationsCollection.findOne({
+    farmerId: farmerUser._id,
+    buyerId: msgRequest.buyerId,
+  });
+
+  if (existing) {
+    return existing;
+  }
+
+  const conversationDocument = {
+    type: "farmer-buyer",
+    farmerId: farmerUser._id,
+    farmerEmail: email,
+    farmerName: msgRequest.farmerName,
+    farmerPhoto: msgRequest.farmerPhoto,
+    buyerId: msgRequest.buyerId,
+    buyerEmail: msgRequest.buyerEmail,
+    buyerName: msgRequest.buyerName,
+    buyerPhoto: msgRequest.buyerPhoto,
+    lastMessage: "",
+    lastMessageAt: new Date(),
+    unreadForFarmer: 0,
+    unreadForBuyer: 0,
+    requestId: new ObjectId(requestId),
+    createdAt: new Date(),
+  };
+
+  const result =
+    await conversationsCollection.insertOne(conversationDocument);
+
+  return {
+    _id: result.insertedId,
+    ...conversationDocument,
+  };
+}
+
 async function patchHandler(request, { params }) {
   try {
     const { id } = await params;
 
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid request ID" }, { status: 400 });
-    }
-
-    const db = await getDatabase();
-    const requestsCollection = getCollection(db, COLLECTIONS.MESSAGE_REQUESTS);
-    const conversationsCollection = getCollection(db, COLLECTIONS.CONVERSATIONS);
-    const notificationsCollection = getCollection(db, COLLECTIONS.NOTIFICATIONS);
-    const usersCollection = getCollection(db, COLLECTIONS.USERS);
-
-    const { role, email, userId } = request.user;
-
-    console.log("PATCH requests/[id] — user:", { role, email, userId });
-
-    if (role !== "farmer") {
-      return NextResponse.json({ error: "Only farmers can respond to requests" }, { status: 403 });
-    }
-
-    // Parse body safely
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
-    }
-
-    const { action } = body;
-    console.log("PATCH requests/[id] — action:", action);
-
-    if (!["approve", "decline"].includes(action)) {
       return NextResponse.json(
-        { error: `action must be 'approve' or 'decline', got: ${action}` },
-        { status: 400 }
+        { error: "Invalid request ID" },
+        { status: 400 },
       );
     }
 
-    // Find request by id first
+    const {
+      requestsCollection,
+      conversationsCollection,
+      notificationsCollection,
+      usersCollection,
+    } = await getRequestCollections();
+    const { role, email } = request.user;
+
+    if (role !== "farmer") {
+      return NextResponse.json(
+        { error: "Only farmers can respond to requests" },
+        { status: 403 },
+      );
+    }
+
+    // Parse the body safely; malformed/empty JSON follows the same 400 response.
+    const parsedAction = await parseAction(request);
+    if (parsedAction.error) {
+      return NextResponse.json(
+        { error: parsedAction.error },
+        { status: 400 },
+      );
+    }
+
+    const { action } = parsedAction;
+    if (!["approve", "decline"].includes(action)) {
+      return NextResponse.json(
+        { error: `action must be 'approve' or 'decline', got: ${action}` },
+        { status: 400 },
+      );
+    }
+
     const msgRequest = await requestsCollection.findOne({
       _id: new ObjectId(id),
     });
 
-    console.log("PATCH requests/[id] — found request:", msgRequest);
-
     if (!msgRequest) {
-      return NextResponse.json({ error: "Request not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Request not found" },
+        { status: 404 },
+      );
     }
 
-    // Verify this farmer owns the request
+    // A farmer may only respond to a request addressed to their own email.
     if (msgRequest.farmerEmail !== email) {
-      console.log("farmerEmail mismatch:", msgRequest.farmerEmail, "vs", email);
-      return NextResponse.json({ error: "Forbidden — not your request" }, { status: 403 });
+      return NextResponse.json(
+        { error: "Forbidden — not your request" },
+        { status: 403 },
+      );
     }
 
     if (msgRequest.status !== "pending") {
       return NextResponse.json(
         { error: `Request already ${msgRequest.status}` },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
-    // Update status
     const newStatus = action === "approve" ? "approved" : "declined";
     await requestsCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: { status: newStatus, respondedAt: new Date() } }
+      { $set: { status: newStatus, respondedAt: new Date() } },
     );
 
     let conversation = null;
 
     if (action === "approve") {
-      const farmerUser = await usersCollection.findOne(
-        { email },
-        { projection: { _id: 1, name: 1, image: 1, photoURL: 1 } }
-      );
-
-      // Check existing conversation
-      const existing = await conversationsCollection.findOne({
-        farmerId: farmerUser._id,
-        buyerId: msgRequest.buyerId,
+      conversation = await findOrCreateConversation({
+        conversationsCollection,
+        usersCollection,
+        email,
+        msgRequest,
+        requestId: id,
       });
 
-      if (existing) {
-        conversation = existing;
-      } else {
-        const convoDoc = {
-          type: "farmer-buyer",
-          farmerId: farmerUser._id,
-          farmerEmail: email,
-          farmerName: msgRequest.farmerName,
-          farmerPhoto: msgRequest.farmerPhoto,
-          buyerId: msgRequest.buyerId,
-          buyerEmail: msgRequest.buyerEmail,
-          buyerName: msgRequest.buyerName,
-          buyerPhoto: msgRequest.buyerPhoto,
-          lastMessage: "",
-          lastMessageAt: new Date(),
-          unreadForFarmer: 0,
-          unreadForBuyer: 0,
-          requestId: new ObjectId(id),
-          createdAt: new Date(),
-        };
-
-        const result = await conversationsCollection.insertOne(convoDoc);
-        conversation = { _id: result.insertedId, ...convoDoc };
-      }
-
-      // Notify buyer
+      // Notify the buyer that the request was accepted.
       await notificationsCollection.insertOne({
         userEmail: msgRequest.buyerEmail,
         type: "REQUEST_APPROVED",
@@ -125,6 +176,7 @@ async function patchHandler(request, { params }) {
         createdAt: new Date(),
       });
     } else {
+      // Notify the buyer that the request was declined.
       await notificationsCollection.insertOne({
         userEmail: msgRequest.buyerEmail,
         type: "REQUEST_DECLINED",

@@ -15,6 +15,7 @@ async function getPaymentsCollections() {
 
 export async function GET(request) {
   try {
+    // List payments for the optional buyer/farmer filters supplied by the caller.
     const { paymentsCollection } = await getPaymentsCollections();
     const url = new URL(request.url);
     const buyerId = url.searchParams.get("buyerId");
@@ -56,6 +57,7 @@ export async function POST(request) {
       customer,
     } = body;
 
+    // The gateway payload requires an amount and customer email.
     if (!amount || !customer?.email) {
       return NextResponse.json(
         { success: false, error: "amount and customer.email are required" },
@@ -68,6 +70,7 @@ export async function POST(request) {
       .slice(2, 7)
       .toUpperCase()}`;
 
+    // Save a pending record before redirecting so callback/IPN handlers can find the transaction.
     const paymentRecord = {
       tranId,
       orderId: orderId || null,
@@ -87,6 +90,7 @@ export async function POST(request) {
 
     await paymentsCollection.insertOne(paymentRecord);
 
+    // If an order is supplied, mark it as awaiting payment. Invalid order IDs are non-fatal.
     if (orderId) {
       try {
         await ordersCollection.updateOne(
@@ -104,6 +108,7 @@ export async function POST(request) {
       }
     }
 
+    // Initiate the gateway redirect only after the local payment/order records are prepared.
     const gatewayURL = await initiateSSLCommerzPayment({
       amount: Number(amount),
       tranId,

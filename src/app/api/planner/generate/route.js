@@ -4,135 +4,118 @@ import { getCropById } from '@/lib/data/crops';
 import { UNITS } from '@/lib/data/units';
 import { authenticateRequest } from '@/lib/auth/middleware';
 
-// ─── POST /api/planner/generate ───────────────────────────────────────────────
-// Receives farmer's form inputs, validates them, generates and returns a plan.
-// Requires authentication — only logged-in farmers can generate plans.
-// No database saving yet — just generate and return.
+const REQUIRED_FIELDS = [
+  'cropId',
+  'landSize',
+  'landUnit',
+  'landCondition',
+  'soilType',
+  'plantingDate',
+  'district',
+];
+const VALID_LAND_CONDITIONS = ['fertile', 'average', 'poor'];
+const VALID_SOIL_TYPES = ['loamy', 'clay', 'sandy', 'silt'];
+
+function errorResponse(error, status) {
+  return NextResponse.json({ error }, { status });
+}
 
 export async function POST(request) {
   try {
-
-    // ── Auth check ────────────────────────────────────────────────────────────
-    // Any logged-in user can generate a plan — no role restriction.
+    // Any logged-in user can generate a plan; the route is not restricted to farmers.
     const authUser = await authenticateRequest(request);
     if (!authUser) {
-      return NextResponse.json(
-        { error: 'Unauthorized — please log in to generate a plan' },
-        { status: 401 }
+      return errorResponse(
+        'Unauthorized — please log in to generate a plan',
+        401,
       );
     }
 
-    // ── Parse request body ────────────────────────────────────────────────────
     const body = await request.json();
-    const { cropId, landSize, landUnit, landCondition, soilType, plantingDate, district, upazila } = body;
-
-
-    // ── Validate required fields ──────────────────────────────────────────────
-    const missing = [];
-    if (!cropId)        missing.push('cropId');
-    if (!landSize)      missing.push('landSize');
-    if (!landUnit)      missing.push('landUnit');
-    if (!landCondition) missing.push('landCondition');
-    if (!soilType)      missing.push('soilType');
-    if (!plantingDate)  missing.push('plantingDate');
-    if (!district)      missing.push('district');
-
-    if (missing.length > 0) {
-      return NextResponse.json(
-        { error: `Missing required fields: ${missing.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate crop exists ──────────────────────────────────────────────────
-    const crop = getCropById(cropId);
-    if (!crop) {
-      return NextResponse.json(
-        { error: `Invalid crop: ${cropId}` },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate land unit ────────────────────────────────────────────────────
-    const validUnits = Object.values(UNITS);
-    if (!validUnits.includes(landUnit)) {
-      return NextResponse.json(
-        { error: `Invalid land unit. Must be one of: ${validUnits.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate land size ────────────────────────────────────────────────────
-    const parsedSize = parseFloat(landSize);
-    if (isNaN(parsedSize) || parsedSize <= 0) {
-      return NextResponse.json(
-        { error: 'Land size must be a positive number' },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate land condition ───────────────────────────────────────────────
-    const validConditions = ['fertile', 'average', 'poor'];
-    if (!validConditions.includes(landCondition)) {
-      return NextResponse.json(
-        { error: `Invalid land condition. Must be one of: ${validConditions.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate soil type ────────────────────────────────────────────────────
-    const validSoils = ['loamy', 'clay', 'sandy', 'silt'];
-    if (!validSoils.includes(soilType)) {
-      return NextResponse.json(
-        { error: `Invalid soil type. Must be one of: ${validSoils.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    // ── Validate planting date ────────────────────────────────────────────────
-    const date = new Date(plantingDate);
-    if (isNaN(date.getTime())) {
-      return NextResponse.json(
-        { error: 'Invalid planting date' },
-        { status: 400 }
-      );
-    }
-
-    // Don't allow planting dates more than 1 year in the past
-    const oneYearAgo = new Date();
-    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-    if (date < oneYearAgo) {
-      return NextResponse.json(
-        { error: 'Planting date cannot be more than 1 year in the past' },
-        { status: 400 }
-      );
-    }
-
-
-    // ── Generate the plan ─────────────────────────────────────────────────────
-    const plan = generatePlan({
+    const {
       cropId,
-      landSize:      parsedSize,
+      landSize,
       landUnit,
       landCondition,
       soilType,
       plantingDate,
       district,
-      upazila:       upazila || '',
+      upazila,
+    } = body;
+
+    // Check required fields before running the individual format/value checks.
+    const missing = REQUIRED_FIELDS.filter((field) => !body[field]);
+    if (missing.length > 0) {
+      return errorResponse(`Missing required fields: ${missing.join(', ')}`, 400);
+    }
+
+    if (!getCropById(cropId)) {
+      return errorResponse(`Invalid crop: ${cropId}`, 400);
+    }
+
+    const validUnits = Object.values(UNITS);
+    if (!validUnits.includes(landUnit)) {
+      return errorResponse(
+        `Invalid land unit. Must be one of: ${validUnits.join(', ')}`,
+        400,
+      );
+    }
+
+    const parsedSize = parseFloat(landSize);
+    if (isNaN(parsedSize) || parsedSize <= 0) {
+      return errorResponse('Land size must be a positive number', 400);
+    }
+
+    if (!VALID_LAND_CONDITIONS.includes(landCondition)) {
+      return errorResponse(
+        `Invalid land condition. Must be one of: ${VALID_LAND_CONDITIONS.join(', ')}`,
+        400,
+      );
+    }
+
+    if (!VALID_SOIL_TYPES.includes(soilType)) {
+      return errorResponse(
+        `Invalid soil type. Must be one of: ${VALID_SOIL_TYPES.join(', ')}`,
+        400,
+      );
+    }
+
+    const date = new Date(plantingDate);
+    if (isNaN(date.getTime())) {
+      return errorResponse('Invalid planting date', 400);
+    }
+
+    // Prevent plans from being created with dates more than one year in the past.
+    const oneYearAgo = new Date();
+    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+    if (date < oneYearAgo) {
+      return errorResponse(
+        'Planting date cannot be more than 1 year in the past',
+        400,
+      );
+    }
+
+    // Generate the plan from the validated inputs; this route does not save it.
+    const plan = generatePlan({
+      cropId,
+      landSize: parsedSize,
+      landUnit,
+      landCondition,
+      soilType,
+      plantingDate,
+      district,
+      upazila: upazila || '',
     });
 
-
-    // ── Return the plan ───────────────────────────────────────────────────────
     return NextResponse.json({
       success: true,
       plan,
     });
-
   } catch (error) {
     console.error('Plan generation error:', error);
     return NextResponse.json(
       { error: 'Failed to generate plan. Please try again.' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

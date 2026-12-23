@@ -1,3 +1,4 @@
+// Fetch Google News RSS feeds without an API key and return normalized articles.
 import { NextResponse } from "next/server";
 
 const FEEDS = {
@@ -51,6 +52,8 @@ function parseItem(block, itemIndex) {
     return null;
   }
 
+  // Google News puts the publisher in <source> or at the end of the title.
+  // Base64 keeps the generated article IDs tied to the source item and link.
   const id = Buffer.from(`${itemIndex}:${link}`)
     .toString("base64url")
     .slice(0, 32);
@@ -84,6 +87,7 @@ export async function GET(request) {
 
   try {
     const res = await fetch(feedUrl, {
+      // Refresh the RSS feed at most every 15 minutes.
       next: { revalidate: 900 },
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; krishokSheba/1.0)",

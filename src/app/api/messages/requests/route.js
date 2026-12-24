@@ -4,24 +4,33 @@ import { COLLECTIONS, getCollection } from "@/lib/db/collections";
 import { withAuth } from "@/lib/auth/middleware";
 import { ObjectId } from "mongodb";
 
-// ─── GET /api/messages/requests ─────────────────────────────────────────────
-// Farmer → sees their incoming pending requests
-// Buyer  → sees all their sent requests + statuses
+async function getRequestCollections() {
+  const db = await getDatabase();
+
+  return {
+    requestsCollection: getCollection(db, COLLECTIONS.MESSAGE_REQUESTS),
+    usersCollection: getCollection(db, COLLECTIONS.USERS),
+    notificationsCollection: getCollection(
+      db,
+      COLLECTIONS.NOTIFICATIONS,
+    ),
+  };
+}
+
+// GET /api/messages/requests
+// Farmers see pending requests sent to them; buyers see their own sent requests and statuses.
 async function getHandler(request) {
   try {
-    const db = await getDatabase();
-    const requestsCollection = getCollection(db, COLLECTIONS.MESSAGE_REQUESTS);
-    const usersCollection = getCollection(db, COLLECTIONS.USERS);
-
+    const { requestsCollection } = await getRequestCollections();
     const { role, userId, email } = request.user;
 
     let query = {};
 
     if (role === "farmer") {
-      // Farmer sees requests sent TO them
+      // Farmer sees requests sent to them that are still pending.
       query = { farmerEmail: email, status: "pending" };
     } else if (role === "buyer") {
-      // Buyer sees all their own sent requests
+      // Buyer sees all of their own sent requests.
       query = { buyerId: new ObjectId(userId) };
     } else {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -37,26 +46,26 @@ async function getHandler(request) {
     console.error("GET /api/messages/requests error:", error);
     return NextResponse.json(
       { error: "Failed to load requests" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-// ─── POST /api/messages/requests ────────────────────────────────────────────
-// Buyer sends a message request to a farmer
+// POST /api/messages/requests
+// Buyers send a message request to a farmer.
 async function postHandler(request) {
   try {
-    const db = await getDatabase();
-    const requestsCollection = getCollection(db, COLLECTIONS.MESSAGE_REQUESTS);
-    const usersCollection = getCollection(db, COLLECTIONS.USERS);
-    const notificationsCollection = getCollection(db, COLLECTIONS.NOTIFICATIONS);
-
+    const {
+      requestsCollection,
+      usersCollection,
+      notificationsCollection,
+    } = await getRequestCollections();
     const { role, userId, email } = request.user;
 
     if (role !== "buyer") {
       return NextResponse.json(
         { error: "Only buyers can send message requests" },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -65,48 +74,52 @@ async function postHandler(request) {
     if (!farmerId || !ObjectId.isValid(farmerId)) {
       return NextResponse.json(
         { error: "Valid farmerId is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Get farmer from users collection (role: farmer)
+    // Look up the target as an actual farmer account.
+    const farmerObjectId = new ObjectId(farmerId);
     const farmer = await usersCollection.findOne({
-      _id: new ObjectId(farmerId),
+      _id: farmerObjectId,
       role: "farmer",
     });
 
     if (!farmer) {
-      return NextResponse.json({ error: "Farmer not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Farmer not found" },
+        { status: 404 },
+      );
     }
 
-    // Get buyer info
+    const buyerObjectId = new ObjectId(userId);
     const buyer = await usersCollection.findOne(
-      { _id: new ObjectId(userId) },
-      { projection: { name: 1, image: 1, photoURL: 1, email: 1 } }
+      { _id: buyerObjectId },
+      { projection: { name: 1, image: 1, photoURL: 1, email: 1 } },
     );
 
-    // Block duplicate pending/approved requests
+    // Block duplicate pending/approved requests to avoid repeated requests.
     const existing = await requestsCollection.findOne({
-      farmerId: new ObjectId(farmerId),
-      buyerId: new ObjectId(userId),
+      farmerId: farmerObjectId,
+      buyerId: buyerObjectId,
       status: { $in: ["pending", "approved"] },
     });
 
     if (existing) {
-      const msg =
+      const message =
         existing.status === "approved"
           ? "You already have an active conversation with this farmer"
           : "You already sent a request to this farmer — waiting for approval";
-      return NextResponse.json({ error: msg }, { status: 409 });
+
+      return NextResponse.json({ error: message }, { status: 409 });
     }
 
-    // Create request doc
-    const reqDoc = {
-      farmerId: new ObjectId(farmerId),
+    const requestDocument = {
+      farmerId: farmerObjectId,
       farmerEmail: farmer.email,
       farmerName: farmer.name || "Farmer",
       farmerPhoto: farmer.photoURL || farmer.image || null,
-      buyerId: new ObjectId(userId),
+      buyerId: buyerObjectId,
       buyerEmail: email,
       buyerName: buyer?.name || "Buyer",
       buyerPhoto: buyer?.photoURL || buyer?.image || null,
@@ -114,9 +127,10 @@ async function postHandler(request) {
       createdAt: new Date(),
     };
 
-    const result = await requestsCollection.insertOne(reqDoc);
+    const result =
+      await requestsCollection.insertOne(requestDocument);
 
-    // Notify the farmer
+    // Notify the farmer of the new request.
     if (farmer.email) {
       await notificationsCollection.insertOne({
         userEmail: farmer.email,
@@ -130,14 +144,14 @@ async function postHandler(request) {
     }
 
     return NextResponse.json(
-      { success: true, _id: result.insertedId, ...reqDoc },
-      { status: 201 }
+      { success: true, _id: result.insertedId, ...requestDocument },
+      { status: 201 },
     );
   } catch (error) {
     console.error("POST /api/messages/requests error:", error);
     return NextResponse.json(
       { error: "Failed to send request" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

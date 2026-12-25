@@ -4,13 +4,17 @@ import { COLLECTIONS, getCollection } from "@/lib/db/collections";
 import { verifyToken } from "@/lib/auth/jwt";
 import { ObjectId } from "mongodb";
 
+function unauthenticatedResponse() {
+  // Missing, invalid, or expired credentials are reported as no signed-in user.
+  return NextResponse.json({ user: null }, { status: 200 });
+}
+
 export async function GET(request) {
   try {
     const authHeader = request.headers.get("authorization");
 
-    // No token → return null (not error)
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return unauthenticatedResponse();
     }
 
     const token = authHeader.split(" ")[1];
@@ -18,23 +22,22 @@ export async function GET(request) {
     let decoded;
     try {
       decoded = verifyToken(token);
-    } catch (err) {
-      return NextResponse.json({ user: null }, { status: 200 });
+    } catch {
+      return unauthenticatedResponse();
     }
 
     if (!decoded?.userId) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return unauthenticatedResponse();
     }
 
     const db = await getDatabase();
     const usersCollection = getCollection(db, COLLECTIONS.USERS);
-
     const user = await usersCollection.findOne({
       _id: new ObjectId(decoded.userId),
     });
 
     if (!user) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return unauthenticatedResponse();
     }
 
     return NextResponse.json(
@@ -47,13 +50,13 @@ export async function GET(request) {
           image: user.image || null,
         },
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Auth me error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -15,18 +15,21 @@ export async function POST(request) {
       message: 'Logged out successfully',
     });
 
-    // Clear the httpOnly cookie that middleware uses for route protection
-    response.cookies.set("authToken", "", {
+    // Clear the httpOnly cookie used by middleware for protected-route checks.
+    response.cookies.set('authToken', '', {
       httpOnly: true,
-      secure:   process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge:   0,   // immediately expire
-      path:     "/",
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 0, // Immediately expire the cookie.
+      path: '/',
     });
 
     return response;
   } catch (error) {
     console.error('Logout error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 },
+    );
   }
 }

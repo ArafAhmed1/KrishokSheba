@@ -15,27 +15,38 @@ export async function GET(request) {
 
     const token = authHeader.substring(7);
 
-    // 1. Verify JWT signature & expiry
+    // Verify the JWT signature and expiry before checking server-side state.
     let decoded;
     try {
       decoded = verifyToken(token);
     } catch {
-      return NextResponse.json({ success: false, error: "Invalid token" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Invalid token" },
+        { status: 401 },
+      );
     }
 
-    // 2. Check session exists in DB (not logged out)
+    // Confirm the session still exists (for example, it was not logged out).
     const session = await getSession(token);
     if (!session) {
-      return NextResponse.json({ success: false, error: "Session expired" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "Session expired" },
+        { status: 401 },
+      );
     }
 
-    // 3. Fetch fresh user data
+    // Fetch fresh user data rather than relying only on JWT claims.
     const db = await getDatabase();
     const usersCollection = getCollection(db, COLLECTIONS.USERS);
-    const user = await usersCollection.findOne({ _id: new ObjectId(decoded.userId) });
+    const user = await usersCollection.findOne({
+      _id: new ObjectId(decoded.userId),
+    });
 
     if (!user) {
-      return NextResponse.json({ success: false, error: "User not found" }, { status: 401 });
+      return NextResponse.json(
+        { success: false, error: "User not found" },
+        { status: 401 },
+      );
     }
 
     return NextResponse.json({
@@ -51,6 +62,9 @@ export async function GET(request) {
     });
   } catch (error) {
     console.error("Verify error:", error);
-    return NextResponse.json({ success: false, error: "Server error" }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Server error" },
+      { status: 500 },
+    );
   }
 }
